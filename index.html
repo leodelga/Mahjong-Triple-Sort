@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="description" content="An offline, AMOLED-friendly shelf sorting puzzle.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <title>Mahjong Triple Sort</title>
+</head>
+<body>
+  <main id="app">
+    <header>
+      <div><p class="eyebrow">MATCH • SORT • CLEAR</p><h1>Mahjong Triple Sort</h1></div>
+      <button id="new-game" class="icon-button" aria-label="New game" title="New game"><span aria-hidden="true">+</span></button>
+    </header>
+    <section class="stats" aria-label="Game statistics">
+      <div><small>LEVEL</small><strong id="level">1</strong></div>
+      <div><small>MATCHES</small><strong id="matches">0 / 0</strong></div>
+      <div><small>MOVES</small><strong id="metric">0</strong></div>
+      <div><small>TIME</small><strong id="time-counter">00:00</strong></div>
+    </section>
+    <div class="progress" role="progressbar" aria-label="Level completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-bar"></div></div>
+    <p id="status" aria-live="polite">Tap a tile, then an empty slot on another shelf.</p>
+    <section id="board" aria-label="Puzzle shelves"></section>
+    <div class="tools" aria-label="Game controls">
+      <button id="undo"><span>↶</span> Undo</button>
+      <button id="hint"><span>◇</span> Hint</button>
+      <button id="restart"><span>↻</span> Restart</button>
+      <button id="next" class="primary" hidden>Next level ›</button>
+    </div>
+    <footer><span>15 shelves</span><span>•</span><span id="offline">Offline ready after first load</span></footer>
+  </main>
+  <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title">Restart?</h2><p id="confirm-message"></p><div class="dialog-actions"><button value="cancel">Cancel</button><button class="primary" value="yes">Confirm</button></div></form></dialog>
+  <script src="core.js" defer></script>
+  <script src="game.js" defer></script>
+</body>
+</html>
