@@ -1,4 +1,4 @@
-MAHJONG TRIPLE SORT 1.3
+MAHJONG TRIPLE SORT 1.4
 =================
 
 A lightweight, original shelf-matching puzzle designed for AMOLED displays.
@@ -44,6 +44,9 @@ replacing your current puzzle. Restart resets the same puzzle and its time.
 
 There is one difficulty: 15 shelves in a 3-by-5 grid, with the center shelf
 empty at the beginning. Every new puzzle has a mixture of one, two and three
-tiles per shelf and per hidden layer. Tile types, slot positions, layer
-contents and stack depths are randomized. Level completion
+tiles per shelf and per hidden layer. Tiles are dealt from a shuffled deck
+for every layer, with unique unordered combinations on all shelves holding
+two or three tiles. Shelf occupancy patterns, slot positions and stack depths
+are randomized. Existing older puzzles keep their original generator on restart;
+new games and levels use the varied generator. Level completion
 unlocks a fresh puzzle. No payment, account or subscription is required.

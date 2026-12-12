@@ -39,16 +39,16 @@
   let saved, state, generated, selected=null, suggested=null, history=[], tick=null, lastTick=0, drag=null, suppressClick=0, moving=false;
   const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
   try{saved=JSON.parse(localStorage.getItem(KEY)||'null');}catch{}
-  function newState(level=1,seed=randomSeed()) {
-    generated=C.generate(seed);
-    state={seed,level,board:generated.board,moves:0,cleared:0,total:generated.total,elapsed:0};
+  function newState(level=1,seed=randomSeed(),generator=2) {
+    generated=C.generate(seed,generator);
+    state={seed,level,generator,board:generated.board,moves:0,cleared:0,total:generated.total,elapsed:0};
     history=[];selected=null;suggested=null;lastTick=performance.now();
   }
   try{
     if(!saved?.state||!Array.isArray(saved.state.board)) throw 0;
     state=saved.state;
     if(!Number.isFinite(state.elapsed)||state.elapsed<0)state.elapsed=saved.prefs?.timed?Math.max(0,300-(state.seconds??300)):0;
-    delete state.seconds;generated=C.generate(state.seed);history=Array.isArray(saved.history)?saved.history:[];
+    delete state.seconds;state.generator=state.generator===2?2:1;generated=C.generate(state.seed,state.generator);history=Array.isArray(saved.history)?saved.history:[];
     if(state.board.length!==generated.board.length||state.total!==generated.total) throw 0;
   }catch{newState();}
   function save(){accrueTime();try{localStorage.setItem(KEY,JSON.stringify({state,history}));}catch{}}
@@ -222,11 +222,11 @@
     if($('confirm-dialog').returnValue==='yes')confirmAction?.();
     confirmAction=null;syncTimer();save();
   });
-  function begin(level,seed){
-    stopClock();newState(level,seed);setStatus('Tap a tile, then an empty slot on another shelf.');
+  function begin(level,seed,generator=2){
+    stopClock();newState(level,seed,generator);setStatus('Tap a tile, then an empty slot on another shelf.');
     render();syncTimer();save();
   }
-  $('restart').addEventListener('click',()=>confirm('Restart level?','Your current moves and time will be reset.',()=>begin(state.level,state.seed)));
+  $('restart').addEventListener('click',()=>confirm('Restart level?','Your current moves and time will be reset.',()=>begin(state.level,state.seed,state.generator)));
   $('next').addEventListener('click',()=>begin(state.level+1));
   $('new-game').addEventListener('click',()=>confirm('Start a new game?','Your current puzzle and its undo history will be replaced.',()=>begin(1)));
   function accrueTime(){

@@ -30,7 +30,7 @@
     reveal(source); reveal(target);
     return { matched, tile };
   }
-  function generate(seed) {
+  function generateLegacy(seed) {
     const rng=random(seed), playable=Array.from({length:SIZE},(_,i)=>i).filter(i=>i!==CENTER);
     const stacks=Array.from({length:SIZE},()=>[]), plans=[];
     let total=0;
@@ -95,6 +95,97 @@
       hints.set(key,{from,to,tile});
       const result=move(check,from,check[from].active.indexOf(tile),to);
       if(!result)throw new Error('Invalid generated solution');
+    }
+    if(!check.every(s=>!count(s.active)&&!s.queue.length))throw new Error('Unsolved generated board');
+    return {board,total,hints};
+  }
+  // Version 2 deals each layer from a shuffled deck, rather than a fixed
+  // set of two- and three-shelf templates.
+  function generate(seed, version=2) {
+    if(version===1)return generateLegacy(seed);
+    const rng=random(seed), playable=Array.from({length:SIZE},(_,i)=>i).filter(i=>i!==CENTER);
+    const stacks=Array.from({length:SIZE},()=>[]), layers=[], usedGroups=new Set();
+    const groupKey=tiles=>tiles.filter(t=>t!==null).sort((a,b)=>a-b).join(',');
+    let total=0;
+    function dealLayer(occupancies){
+      const order=shuffled(playable,rng).slice(0,occupancies.length);
+      const capacities=shuffled(occupancies,rng);
+      const matches=capacities.reduce((a,b)=>a+b,0)/3;
+      // Choose a fresh collection of symbols and distribute their three
+      // copies across all shelves, rejecting repeating unordered groupings.
+      let accepted=null, types=null, keys=null;
+      for(let attempt=0;attempt<1024&&!accepted;attempt++){
+        const choices=shuffled(Array.from({length:16},(_,i)=>i),rng).slice(0,matches);
+        const deck=shuffled(choices.flatMap(t=>[t,t,t]),rng);
+        const candidate=new Map(), localKeys=new Set();
+        let cursor=0, valid=true;
+        for(let i=0;i<order.length;i++){
+          const n=capacities[i], tiles=deck.slice(cursor,cursor+n);cursor+=n;
+          if(n===3&&tiles.every(t=>t===tiles[0])){valid=false;break;}
+          if(n>1){
+            const key=groupKey(tiles);
+            if(usedGroups.has(key)||localKeys.has(key)){valid=false;break;}
+            localKeys.add(key);
+          }
+          candidate.set(order[i],shuffled([...tiles,...Array(3-n).fill(null)],rng));
+        }
+        if(valid){accepted=candidate;types=choices;keys=localKeys;}
+      }
+      if(!accepted)throw new Error('Unable to generate a unique layer');
+      for(const key of keys)usedGroups.add(key);
+      for(const [i,tiles] of accepted)stacks[i].push(tiles);
+      layers.push({shelves:[...accepted.keys()],types});total+=matches;
+    }
+    // Four 30-tile layers plus a shorter 21-tile layer. The number of
+    // tiles/difficulty is unchanged, but the distribution is randomized.
+    for(let d=0;d<4;d++)dealLayer([3,3,3,3,3,2,2,2,2,2,2,1,1,1]);
+    dealLayer([3,3,3,2,2,2,2,2,1,1]);
+    const board=stacks.map(s=>({active:s.shift()||empty(),queue:s}));
+    const check=clone(board),hints=new Map();
+    // Each wave contains exactly three copies of each selected symbol.
+    // Collect a triple into an existing same-symbol shelf when possible;
+    // otherwise use the guaranteed empty center as a temporary target.
+    // A revealed next-wave shelf is not touched until its wave begins.
+    for(const {shelves,types} of layers){
+      const remaining=new Set(shelves), pending=new Set(types);
+      const perform=(from,to,tile)=>{
+        const key=signature(check);
+        if(hints.has(key))throw new Error('Repeated generated solution state');
+        hints.set(key,{from,to,tile});
+        const emptied=count(check[from].active)===1;
+        const result=move(check,from,check[from].active.indexOf(tile),to);
+        if(!result)throw new Error('Invalid generated move');
+        if(emptied)remaining.delete(from);
+        if(result.matched&&to!==CENTER)remaining.delete(to);
+      };
+      while(pending.size){
+        let symbol=null,target=CENTER,best=-1;
+        for(const t of pending){
+          for(const i of remaining){
+            const active=check[i].active.filter(x=>x!==null);
+            if(active.length>0&&active.every(x=>x===t)&&active.length>best){
+              symbol=t;target=i;best=active.length;
+            }
+          }
+        }
+        if(symbol===null){
+          // Prefer a symbol that will reveal the most shelves. The
+          // center guarantees a safe solution even in a fully mixed wave.
+          symbol=[...pending].sort((a,b)=>{
+            const score=t=>[...remaining].filter(i=>check[i].active.filter(x=>x!==null).every(x=>x===t)).length;
+            return score(b)-score(a);
+          })[0];
+          target=CENTER;
+        }
+        const sources=[...remaining].filter(i=>i!==target&&check[i].active.includes(symbol))
+          .sort((a,b)=>count(check[a].active)-count(check[b].active));
+        for(const from of sources){
+          // Only move copies from this wave, never a freshly revealed one.
+          while(remaining.has(from)&&check[from].active.includes(symbol))perform(from,target,symbol);
+        }
+        pending.delete(symbol);
+      }
+      if(remaining.size||count(check[CENTER].active))throw new Error('Unsolved generated layer');
     }
     if(!check.every(s=>!count(s.active)&&!s.queue.length))throw new Error('Unsolved generated board');
     return {board,total,hints};
